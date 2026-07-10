@@ -1,0 +1,12 @@
+# Static single-file site — no build step.
+# Netlify serves index.html from the repo root.
+
+[build]
+  publish = "."
+  command = ""
+
+# Always serve index.html (single-page app fallback)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
