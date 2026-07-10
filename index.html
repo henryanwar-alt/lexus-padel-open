@@ -166,7 +166,7 @@ footer{border-top:1px solid var(--line);margin-top:26px;padding:20px 15px 34px;t
  <div class="sgroup"><div class="lbl">Supporting Sponsors</div><div class="tiles big" id="fSupport"></div></div>
  <div class="sgroup"><div class="lbl">Media Partners</div><div class="tiles med" id="fMedia"></div></div>
  <div class="sgroup"><div class="lbl">Selected Vendors · F&amp;B</div><div class="tiles sm" id="fVend"></div></div>
- <div class="mini"><button id="mExport">Back up results</button><span>·</span><button id="mImport">Restore</button><span>·</span><button id="mReset">Reset all</button></div>
+ <div class="mini" id="footerAdmin" style="display:none"><button id="mExport">Back up results</button><span>·</span><button id="mImport">Restore</button><span>·</span><button id="mReset">Reset all</button></div>
 </footer>
 <div id="toast"></div>
 <div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
@@ -280,7 +280,8 @@ function deskCard(s){const key=s.div+':'+s.bid,def=bdef(s.div,s.bid);const d=dra
   `<div class="dactions"><button class="save" data-save="${key}" ${d.w?'':'disabled'}>Save & Advance →</button><button class="ghost" data-ovt="${key}">Edit teams</button></div></div>`;}
 function renderGate(){return `<div class="gate"><h2>Scoring Desk</h2><p>Enter the organiser PIN to record results.</p><div class="pinbox">`+[0,1,2,3].map(i=>`<input maxlength="1" inputmode="numeric" data-pin="${i}">`).join('')+`</div><button class="save" id="pinGo">Unlock desk</button><p id="pinErr" style="color:#E08A78;margin-top:12px;display:none">Wrong PIN. Try again.</p></div>`;}
 
-function render(){renderControls();const m=document.getElementById('main');
+function updateFooterControls(){var el=document.getElementById('footerAdmin');if(el)el.style.display=state.pinOK?'':'none';}
+function render(){updateFooterControls();renderControls();const m=document.getElementById('main');
  m.innerHTML=view==='board'?renderBoard():view==='draws'?renderDraws():view==='groups'?renderGroups():renderDesk();
  if(view==='desk')wireDesk();
  if(view==='draws')document.querySelectorAll('[data-dr]').forEach(el=>el.onclick=()=>{drawRound=el.dataset.dr;render()});
@@ -311,10 +312,10 @@ function sheet(h){document.getElementById('sheet').innerHTML=h;document.getEleme
 function closeSheet(){document.getElementById('overlay').classList.remove('show')}
 document.getElementById('overlay').onclick=e=>{if(e.target.id==='overlay')closeSheet()};
 document.getElementById('mExport').onclick=()=>{const b=new Blob([JSON.stringify(state.results)],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='lexus-padel-results-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'')+'.json';a.click();toast('Results backed up')};
-document.getElementById('mImport').onclick=()=>document.getElementById('fileIn').click();
-document.getElementById('fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{state.results=JSON.parse(rd.result);save();syncAll();render();toast('Results restored')}catch(x){toast('Could not read that file')}};rd.readAsText(f)};
-document.getElementById('mReset').onclick=()=>sheet(`<h3>Reset all results?</h3><p>This clears every score and winner. Group standings are permanent and stay. Your back-up files are not affected.</p><div class="row"><button onclick="closeSheet()">Keep results</button><button class="danger" id="doReset">Clear everything</button></div>`);
-document.addEventListener('click',e=>{if(e.target.id==='doReset'){state.results={};save();syncClear();closeSheet();render();toast('All results cleared')}});
+document.getElementById('mImport').onclick=()=>{if(!state.pinOK)return;document.getElementById('fileIn').click();};
+document.getElementById('fileIn').onchange=e=>{if(!state.pinOK)return;const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{state.results=JSON.parse(rd.result);save();syncAll();render();toast('Results restored')}catch(x){toast('Could not read that file')}};rd.readAsText(f)};
+document.getElementById('mReset').onclick=()=>{if(!state.pinOK)return;sheet(`<h3>Reset all results?</h3><p>This clears every score and winner. Group standings are permanent and stay. Your back-up files are not affected.</p><div class="row"><button onclick="closeSheet()">Keep results</button><button class="danger" id="doReset">Clear everything</button></div>`);};
+document.addEventListener('click',e=>{if(e.target.id==='doReset'){if(!state.pinOK){closeSheet();return;}state.results={};save();syncClear();closeSheet();render();toast('All results cleared')}});
 /* ===== realtime sync ===== */
 var dbRef=null,fbUp=false;
 function updateConn(){var el=document.getElementById('connDot');if(!el)return;el.className='conn '+(dbRef?(fbUp?'on':'off'):'local');el.title=dbRef?(fbUp?'Live · synced with everyone':'Reconnecting…'):'Local device only';}
