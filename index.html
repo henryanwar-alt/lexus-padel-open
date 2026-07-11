@@ -256,8 +256,10 @@ function renderBoard(){const rows=SCH.filter(s=>s.day===day&&(courtFilter==='all
    const r=def?state.results[s.div+':'+s.bid]:null;const done=r&&r.w;
    const sched=mDate(s);const proj=done?sched:new Date(sched.getTime()+shift);const ft=fmtTime(proj);
    const shiftMin=Math.round(shift/6e4);
-   const live=dayActive&&!done&&s.id===liveId;
-   let flag=live?'<span class="livedot"><i></i>LIVE</span>':((dayActive&&s.id===nextId)?'<span class="nextdot">UP NEXT</span>':'');
+   const started=now>=proj;
+   const live=dayActive&&!done&&s.id===liveId&&started;
+   const upnext=dayActive&&!done&&((s.id===liveId&&!started)||(s.id===nextId&&started));
+   let flag=live?'<span class="livedot"><i></i>LIVE</span>':(upnext?'<span class="nextdot">UP NEXT</span>':'');
    const dlz=(!done&&shiftMin>=5)?`<div class="dly">+${shiftMin}m</div>`:((!done&&shiftMin<=-5)?`<div class="dly early">${shiftMin}m</div>`:'');
    const bo3tag=(def&&def.bo3)?'<span class="bo3tag">Bo3</span>':'';
    html+=`<div class="match ${done?'done':''} ${live?'live':''}"><div class="time"><div class="hh tn">${ft.t}</div><div class="ap">${ft.ap}</div>${dlz}</div>`+
